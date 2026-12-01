@@ -47,7 +47,7 @@ designed for a homelab or lightweight server.
 
 - Configure Cardigann-compatible torrent indexers, browse built-in/remote definitions, test connections, and search enabled indexers in parallel.
 - Search releases at media, season, or episode scope; inspect profile and preferred-release matches; choose a release manually; or add and download directly from an external preview.
-- Inspect the original nCore NFO and recognized audio/subtitle languages before grabbing a release. Show explicit episode entries and forced tracks, and leave unreported languages unknown.
+- Inspect the original nCore NFO and recognized audio/subtitle languages before grabbing a release. Read compact English and Hungarian labels, MediaInfo and BDInfo tracks, and marked cells; keep explicitly reported full and forced tracks separate and leave ambiguous entries unknown.
 - Define reusable media profiles for resolution, language, source, excludes, priority ordering, and AND/OR language matching; test a profile against live indexer results.
 - Send torrents to qBittorrent, show real-time progress/speed/status/file lists, retry or delete downloads, and provide item-level and global download history with filtering and incremental loading.
 - Run the complete lifecycle: pending, downloading, downloaded, importing, seeding, completed, or terminal failure states.

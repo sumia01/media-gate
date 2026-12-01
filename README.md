@@ -117,7 +117,7 @@ I was running Sonarr, Radarr, Overseerr, Prowlarr, and Bazarr side by side in my
 - YAML sanitization for escape sequences that parsers reject
 - Multi-indexer parallel search with category and result limit filtering
 - Search modes: general, TV search (season/episode), movie search (IMDB ID)
-- In manual nCore search results, select **Audio & subtitles** to inspect the tracker NFO before downloading. The viewer shows reported languages and forced subtitles, separates release-level information from explicitly identified episodes, and lets you expand the original NFO text.
+- In manual nCore search results, select **Audio & subtitles** to inspect the tracker NFO before downloading. The viewer reads supported compact fields, MediaInfo, and BDInfo track tables, shows explicitly listed full and forced subtitles separately, and distinguishes release-level information from explicitly identified episodes. It includes sidecar subtitles only when the NFO confirms they are bundled. Expand **Original NFO** to read the source text.
 - Per-indexer priority, seed ratio/time requirements
 - FlareSolverr integration for Cloudflare-protected sites
 - Connection testing per indexer

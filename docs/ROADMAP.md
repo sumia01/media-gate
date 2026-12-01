@@ -73,6 +73,10 @@
 - [x] Per-indexer seeding rules (seedMinRatio, seedMinTime)
 - [x] "Try it out" modal — meta search + indexer search from indexer management page
 - [x] On-demand nCore NFO viewer in manual results — reported audio/subtitle languages, forced flags, explicit episode scope, and original text ([ADR-156](DECISIONS.md#adr-156-on-demand-ncore-nfo-inspection))
+- [x] Expand NFO recognition for compact audio continuations, Hungarian labels, and track tables while keeping unsupported layouts and ambiguous subtitle references unknown.
+- [x] Use the larger NFO sample to recognize marked subtitle cells, Dolby TrueHD, and release-name headers for individual episode blocks.
+- [x] Recognize explicit abbreviated fields, BDInfo track tables, and additional framed layouts from the 160-NFO sample.
+- [x] Preserve wrapped subtitle lists and confirmed sidecar files while excluding unchecked tracks, source-disc reports, and ambiguous episode assignments.
 
 ## Phase 3: Download Management (Sonarr/Radarr replacement) ✅
 - [x] Download model + CRUD API (persistent Download records, POST/GET/PUT /downloads)
