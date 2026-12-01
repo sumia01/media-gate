@@ -72,6 +72,7 @@
 - [x] Search results UI (frontend)
 - [x] Per-indexer seeding rules (seedMinRatio, seedMinTime)
 - [x] "Try it out" modal — meta search + indexer search from indexer management page
+- [x] On-demand nCore NFO viewer in manual results — reported audio/subtitle languages, forced flags, explicit episode scope, and original text ([ADR-156](DECISIONS.md#adr-156-on-demand-ncore-nfo-inspection))
 
 ## Phase 3: Download Management (Sonarr/Radarr replacement) ✅
 - [x] Download model + CRUD API (persistent Download records, POST/GET/PUT /downloads)

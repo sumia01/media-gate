@@ -36,6 +36,7 @@ test('search modal uses safe indexer options and preserves the selected indexer/
     'lucide-vue-next': {},
     '@/components/BaseModal.vue': {},
     '@/components/ErrorBanner.vue': {},
+    '@/components/media/ReleaseNfoButton.vue': {},
     '@/utils/media': {},
     '@/utils/torrent': {},
   }

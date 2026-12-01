@@ -1951,6 +1951,50 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /indexers/{id}/nfo/{torrentId}:
+    get:
+      operationId: getIndexerNfo
+      summary: Read a release's NFO from an enabled nCore indexer
+      description: Available to authenticated users. Looks up metadata without fetching a torrent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: torrentId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+      responses:
+        "200":
+          description: Plain NFO text and recognized tracks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseNfo"
+        "400":
+          description: Invalid indexer or torrent ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: NFO is unavailable for this indexer or torrent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Tracker metadata lookup failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /indexers/search:
     get:
       operationId: searchIndexers
@@ -4178,6 +4222,9 @@ components:
           type: string
         detailsUrl:
           type: string
+        nfoTorrentId:
+          type: string
+          description: Tracker ID for on-demand NFO lookup, when supported
         downloadUrl:
           type: string
         size:
@@ -4206,6 +4253,54 @@ components:
         releaseMatch:
           type: boolean
           description: Whether this result's title matches the preferred-release keywords (only present when preferredRelease query param is provided)
+
+    ReleaseNfo:
+      type: object
+      required: [text, release, episodes]
+      properties:
+        text:
+          type: string
+          description: Plain text extracted from the tracker NFO
+        release:
+          $ref: "#/components/schemas/NfoTracks"
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/NfoEpisode"
+
+    NfoEpisode:
+      type: object
+      required: [episode, tracks]
+      properties:
+        episode:
+          type: string
+          description: Explicit episode identifier, e.g. S06E01
+        tracks:
+          $ref: "#/components/schemas/NfoTracks"
+
+    NfoTracks:
+      type: object
+      description: Recognized reported languages only. An empty list means unknown.
+      required: [audio, subtitles]
+      properties:
+        audio:
+          type: array
+          items:
+            type: string
+        subtitles:
+          type: array
+          items:
+            $ref: "#/components/schemas/NfoSubtitle"
+
+    NfoSubtitle:
+      type: object
+      required: [language, forced]
+      properties:
+        language:
+          type: string
+        forced:
+          type: boolean
+          description: Whether the NFO explicitly marks the track as forced. False can also mean unmarked.
 
     Download:
       type: object

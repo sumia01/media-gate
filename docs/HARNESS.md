@@ -82,6 +82,28 @@ The initial library sync queues normal metadata matching. Without an explicit
 TMDB/TVDB key, that background match job reports that no API key is configured;
 the seeded disk item and deterministic harness flow remain available.
 
+## nCore NFO Viewer Verification
+
+Run `go test -count=1 ./internal/indexer/... ./internal/api/v1` in `backend/`
+for the fake tracker session, request boundaries, parser, cancellation while
+waiting for the indexer session, and authenticated router. Run
+`node --test src/utils/__tests__/releaseNfo.test.mjs` in `frontend/` for lazy
+loading, cancellation, retry focus, and reopening.
+
+In a disposable browser instance, the default harness tracker can supply search
+results. Intercept a local `/indexers/search` response to add a synthetic
+`nfoTorrentId` to one result and intercept its `/indexers/{id}/nfo/{torrentId}`
+read (the backend route is covered against a separate loopback tracker in the Go
+tests). Check that opening the search sends no NFO request; opening its
+**Audio & subtitles** button shows the reported release and episode tracks.
+Open **Original NFO** and verify long lines scroll inside the dialog and markup
+is displayed as text. Return a 502 for the first NFO request and hold the retry
+pending; activate **Retry** with the keyboard and press Escape. Only the NFO
+dialog should close, leaving the search results and returning focus to the
+release's trigger. Verify no-result, retry and close behavior at desktop,
+sidebar-visible tablet, portrait mobile and short landscape sizes. Use separate
+smoke tests for downloads, and stop the instance with `make harness-down`.
+
 ## Watched Poster Verification
 
 Use a fresh task-specific instance without live metadata keys. For a deterministic

@@ -172,6 +172,36 @@ func (h *Handlers) TestIndexerConnection(ctx context.Context, req TestIndexerCon
 	return TestIndexerConnection200JSONResponse{Success: success, Message: &msg}, nil
 }
 
+func (h *Handlers) GetIndexerNfo(ctx context.Context, req GetIndexerNfoRequestObject) (GetIndexerNfoResponseObject, error) {
+	if req.Id <= 0 {
+		return GetIndexerNfo400JSONResponse{Code: http.StatusBadRequest, Message: "invalid indexer ID"}, nil
+	}
+	nfo, err := h.indexerSvc.GetReleaseNFO(ctx, uint(req.Id), req.TorrentId)
+	switch {
+	case errors.Is(err, indexer.ErrInvalidNFORequest):
+		return GetIndexerNfo400JSONResponse{Code: http.StatusBadRequest, Message: "invalid torrent ID"}, nil
+	case errors.Is(err, store.ErrNotFound), errors.Is(err, indexer.ErrNFOUnavailable):
+		return GetIndexerNfo404JSONResponse{Code: http.StatusNotFound, Message: "no NFO available"}, nil
+	case err != nil:
+		return GetIndexerNfo502JSONResponse{Code: http.StatusBadGateway, Message: "could not load NFO from tracker"}, nil
+	}
+	episodes := make([]NfoEpisode, 0, len(nfo.Episodes))
+	for _, ep := range nfo.Episodes {
+		episodes = append(episodes, NfoEpisode{Episode: ep.Episode, Tracks: nfoTracksToAPI(ep.Tracks)})
+	}
+	return GetIndexerNfo200JSONResponse{
+		Text: nfo.Text, Release: nfoTracksToAPI(nfo.Release), Episodes: episodes,
+	}, nil
+}
+
+func nfoTracksToAPI(tracks indexer.NFOTracks) NfoTracks {
+	subtitles := make([]NfoSubtitle, 0, len(tracks.Subtitles))
+	for _, track := range tracks.Subtitles {
+		subtitles = append(subtitles, NfoSubtitle{Language: track.Language, Forced: track.Forced})
+	}
+	return NfoTracks{Audio: append([]string{}, tracks.Audio...), Subtitles: subtitles}
+}
+
 func (h *Handlers) SearchIndexers(ctx context.Context, req SearchIndexersRequestObject) (SearchIndexersResponseObject, error) {
 	params := indexer.SearchParams{}
 

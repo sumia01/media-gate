@@ -25,6 +25,7 @@ import (
 type SearchResult struct {
 	Title                string
 	Details              string
+	NFOTorrentID         string
 	Download             string
 	Size                 string
 	Seeders              int
@@ -768,6 +769,9 @@ func (e *Engine) buildSearchResult(fields map[string]string, tmplCtx *TemplateCo
 		Download: e.maybeResolveURL(fields["download"]),
 		Size:     fields["size"],
 		ImdbID:   extractImdbID(fields["imdbid"]),
+	}
+	if e.def.ID == NCoreDefinitionID {
+		r.NFOTorrentID = e.ncoreTorrentID(r.Details)
 	}
 
 	r.Category, r.CategoryDesc = e.mapCategory(fields["category"])

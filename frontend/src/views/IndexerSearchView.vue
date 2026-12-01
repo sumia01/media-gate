@@ -3,6 +3,7 @@ import { Download, ExternalLink } from 'lucide-vue-next'
 import { ref } from 'vue'
 import client from '@/api/client'
 import ErrorBanner from '@/components/ErrorBanner.vue'
+import ReleaseNfoButton from '@/components/media/ReleaseNfoButton.vue'
 import type { TorrentResult } from '@/types/api'
 import { formatSize } from '@/utils/media'
 
@@ -182,6 +183,11 @@ function formatDate(unix: number): string {
                   {{ result.title }}
                 </span>
               </div>
+              <ReleaseNfoButton
+                v-if="result.nfoTorrentId"
+                :key="`${result.indexerId}:${result.nfoTorrentId}`"
+                :result="result"
+              />
             </td>
 
             <!-- Size -->
@@ -270,6 +276,11 @@ function formatDate(unix: number): string {
               </a>
             </span>
           </div>
+          <ReleaseNfoButton
+            v-if="result.nfoTorrentId"
+            :key="`${result.indexerId}:${result.nfoTorrentId}`"
+            :result="result"
+          />
         </div>
       </div>
 

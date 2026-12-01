@@ -785,6 +785,9 @@ func torrentResultToAPI(r *indexer.TorrentResult) TorrentResult {
 	if r.DetailsURL != "" {
 		api.DetailsUrl = &r.DetailsURL
 	}
+	if r.NFOTorrentID != "" {
+		api.NfoTorrentId = &r.NFOTorrentID
+	}
 	if r.DownloadURL != "" {
 		api.DownloadUrl = &r.DownloadURL
 	}

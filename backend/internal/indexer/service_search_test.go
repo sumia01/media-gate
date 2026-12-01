@@ -71,7 +71,7 @@ func TestSearchWithDiagnostics(t *testing.T) {
 					continue
 				}
 				if path == "panic" {
-					svc.engines[id] = &engineEntry{}
+					svc.engines[id] = newEngineEntry(nil)
 					continue
 				}
 				def, err := cardigann.ParseDefinition([]byte(fmt.Sprintf(`
@@ -95,7 +95,7 @@ search:
 				if err != nil {
 					t.Fatal(err)
 				}
-				svc.engines[id] = &engineEntry{engine: engine}
+				svc.engines[id] = newEngineEntry(engine)
 			}
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()

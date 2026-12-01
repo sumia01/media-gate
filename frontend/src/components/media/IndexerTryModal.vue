@@ -4,6 +4,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import client from '@/api/client'
 import BaseModal from '@/components/BaseModal.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
+import ReleaseNfoButton from '@/components/media/ReleaseNfoButton.vue'
 import type { MatchCandidate, TorrentResult } from '@/types/api'
 import { formatSize } from '@/utils/media'
 
@@ -341,6 +342,11 @@ function formatDate(unix: number): string {
                     {{ result.title }}
                   </span>
                 </div>
+                <ReleaseNfoButton
+                  v-if="result.nfoTorrentId"
+                  :key="`${result.indexerId}:${result.nfoTorrentId}`"
+                  :result="result"
+                />
               </td>
 
               <!-- Size -->
@@ -428,6 +434,11 @@ function formatDate(unix: number): string {
                 </button>
               </span>
             </div>
+            <ReleaseNfoButton
+              v-if="result.nfoTorrentId"
+              :key="`${result.indexerId}:${result.nfoTorrentId}`"
+              :result="result"
+            />
           </div>
         </div>
 

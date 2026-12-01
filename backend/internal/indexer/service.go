@@ -14,6 +14,7 @@ import (
 	"github.com/sumia01/media-gate/internal/indexer/definitions"
 	"github.com/sumia01/media-gate/internal/settings"
 	"github.com/sumia01/media-gate/internal/store"
+	"golang.org/x/sync/semaphore"
 )
 
 // Service manages indexer CRUD, definition loading, and multi-indexer search.
@@ -28,7 +29,11 @@ type Service struct {
 
 type engineEntry struct {
 	engine *cardigann.Engine
-	mu     sync.Mutex
+	gate   *semaphore.Weighted
+}
+
+func newEngineEntry(engine *cardigann.Engine) *engineEntry {
+	return &engineEntry{engine: engine, gate: semaphore.NewWeighted(1)}
 }
 
 // DefinitionInfo describes an available indexer definition.
@@ -68,6 +73,7 @@ type TorrentResult struct {
 	IndexerName          string
 	Title                string
 	DetailsURL           string
+	NFOTorrentID         string
 	DownloadURL          string
 	Size                 string
 	Seeders              int
@@ -444,8 +450,10 @@ func (s *Service) SearchWithDiagnostics(ctx context.Context, params SearchParams
 				return
 			}
 
-			entry.mu.Lock()
-			defer entry.mu.Unlock()
+			if err := entry.gate.Acquire(ctx, 1); err != nil {
+				return
+			}
+			defer entry.gate.Release(1)
 			results, err := entry.engine.Search(ctx, query)
 
 			if err != nil {
@@ -455,11 +463,16 @@ func (s *Service) SearchWithDiagnostics(ctx context.Context, params SearchParams
 
 			converted := make([]TorrentResult, 0, len(results))
 			for _, r := range results {
+				nfoTorrentID := ""
+				if idx.Enabled {
+					nfoTorrentID = r.NFOTorrentID
+				}
 				converted = append(converted, TorrentResult{
 					IndexerID:            idx.ID,
 					IndexerName:          idx.Name,
 					Title:                r.Title,
 					DetailsURL:           r.Details,
+					NFOTorrentID:         nfoTorrentID,
 					DownloadURL:          r.Download,
 					Size:                 r.Size,
 					Seeders:              r.Seeders,
@@ -536,10 +549,13 @@ func (s *Service) getOrCreateEngine(indexer *store.Indexer) (*engineEntry, error
 		return nil, err
 	}
 
-	entry := &engineEntry{engine: engine}
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if entry, ok := s.engines[indexer.ID]; ok {
+		return entry, nil
+	}
+	entry := newEngineEntry(engine)
 	s.engines[indexer.ID] = entry
-	s.mu.Unlock()
 
 	return entry, nil
 }
@@ -562,8 +578,10 @@ func (s *Service) FetchTorrent(ctx context.Context, indexerID uint, downloadURL 
 		return nil, fmt.Errorf("creating engine: %w", err)
 	}
 
-	entry.mu.Lock()
-	defer entry.mu.Unlock()
+	if err := entry.gate.Acquire(ctx, 1); err != nil {
+		return nil, err
+	}
+	defer entry.gate.Release(1)
 
 	data, err := entry.engine.FetchDownload(ctx, downloadURL)
 	if err != nil {
