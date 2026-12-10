@@ -93,11 +93,11 @@ Run `node --test src/utils/__tests__/releaseNfo.test.mjs` in `frontend/` for laz
 loading, cancellation, retry focus, and reopening.
 
 When changing recognition, use synthetic fixtures for the supported layouts and
-their ambiguous or source-only counterparts. Cover source-only audio continuations,
-unchecked audio and subtitle cells, typed subtitle columns with blank neighbors,
-wrapped lists and included sidecars, and mixed audio/video tables. Check that
-BDInfo excludes source reports and that an unconfirmed episode heading ends the
-previous episode's scope.
+their ambiguous or source-only counterparts. Cover framed numbered audio fields,
+source-only audio continuations, unchecked audio and subtitle cells, typed
+subtitle columns with blank neighbors, wrapped lists and included sidecars, and
+mixed audio/video tables. Check that BDInfo excludes source reports and that an
+unconfirmed episode heading ends the previous episode's scope.
 A separately authorized live NFO sample may be replayed privately to compare
 summary coverage and check new claims against the source. Keep tracker bodies
 out of fixtures and logs.

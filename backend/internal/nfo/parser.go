@@ -37,7 +37,7 @@ type Subtitle struct {
 }
 
 var (
-	nfoSection        = regexp.MustCompile(`^(audios?(?:[. _-]+(?:lang(?:uages?)?|tracks?|streams?|info(?:rmations?)?))?|hang(?:sáv(?:ok)?)?|text|(?:subs|subtitles?|felirat(?:ok)?)(?:[. _-]+(?:languages?|info(?:rmations?)?|srt|pgs|sup|ass))?|general|video|menu|chapters|image|other|notes|release notes|plot|description)(?: *#? *[0-9]+)?$`)
+	nfoSection        = regexp.MustCompile(`^(audios?(?:[. _-]+(?:lang(?:uages?)?|tracks?|streams?|info(?:rmations?)?))?|hang(?:sáv(?:ok)?)?|text|(?:subs|subtitles?|felirat(?:ok)?)(?:[. _-]+(?:languages?|info(?:rmations?)?|srt|pgs|sup|ass))?|general|video|menu|chapters|image|other|notes|release notes|plot|description)(?: *[.#]? *[0-9]+)?$`)
 	nfoLeaderField    = regexp.MustCompile(`^([\pL][\pL\pN #()._-]*?)\.{3,}[ \t]*(\S.*)$`)
 	nfoBracketField   = regexp.MustCompile(`^([\pL][\pL\pN #()._-]*?)\s*\[([^][]*)\]$`)
 	nfoBlockArt       = regexp.MustCompile(`[▀-▟]+`)

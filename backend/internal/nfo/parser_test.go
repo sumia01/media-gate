@@ -52,6 +52,21 @@ Language : German`,
 			},
 		},
 		{
+			name: "dotted numbered audio fields in a framed release NFO",
+			text: `               *  AUDiO.1.........: Hun AC3 5.1 @  448 Kbps 48 KHz            *
+               *  LiNK............: https://example.invalid/?audio=123       *
+               *  SOURCE..........: BD                                       *
+               *                                                              *
+               *  AUDiO.2.........: Eng DTS 5.1 @ 1509 Kbps 48 KHz            *
+               *  SOURCE..........: BD                                       *
+               *                                                              *
+               *  SUBTiTLES.......: Hun Forced/Full, Eng Full/SDH (.srt)     *`,
+			release: Tracks{
+				Audio:     []string{"hun", "eng"},
+				Subtitles: []Subtitle{{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng"}},
+			},
+		},
+		{
 			name: "episode coverage is kept separate and missing stay unknown",
 			text: `Audio : Polish
 General
