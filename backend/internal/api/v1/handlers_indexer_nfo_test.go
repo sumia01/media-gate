@@ -3,6 +3,7 @@ package apiv1
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -19,6 +20,7 @@ import (
 )
 
 func TestIndexerNFORouter(t *testing.T) {
+	const nfoText = "Audio: English\nSubtitles: Hungarian (Forced), Hungarian\n<script>"
 	var upstreamCalls atomic.Int32
 	track := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		upstreamCalls.Add(1)
@@ -29,7 +31,7 @@ func TestIndexerNFORouter(t *testing.T) {
 		}
 		switch r.URL.Query().Get("id") {
 		case "12":
-			fmt.Fprint(w, "<pre>Audio: English\nSubtitles: Hungarian (Forced), Hungarian\n&lt;script&gt;</pre>")
+			fmt.Fprintf(w, "<pre>%s</pre>", html.EscapeString(nfoText))
 		case "13":
 			w.WriteHeader(http.StatusNotFound)
 		case "14":
@@ -110,7 +112,7 @@ func TestIndexerNFORouter(t *testing.T) {
 	if len(response.Release.Audio) != 1 || response.Release.Audio[0] != "eng" ||
 		len(response.Release.Subtitles) != 2 || response.Release.Subtitles[0] != (NfoSubtitle{Language: "hun", Forced: true}) ||
 		response.Release.Subtitles[1] != (NfoSubtitle{Language: "hun"}) || response.Episodes == nil ||
-		!strings.Contains(response.Text, "<script>") || strings.Contains(response.Text, "<pre>") {
+		response.Text != nfoText {
 		t.Fatalf("unexpected NFO: %+v", response)
 	}
 	request(enabled.ID, "13", true, http.StatusNotFound)

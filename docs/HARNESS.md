@@ -84,10 +84,12 @@ the seeded disk item and deterministic harness flow remain available.
 
 ## nCore NFO Viewer Verification
 
-Run `go test -count=1 ./internal/indexer/... ./internal/api/v1` in `backend/`
-for the fake tracker session, request boundaries, parser, cancellation while
-waiting for the indexer session, and authenticated router. Run
-`node --test src/utils/__tests__/releaseNfo.test.mjs` in `frontend/` for lazy
+Run `go test -count=1 ./internal/nfo ./internal/indexer/... ./internal/api/v1`
+in `backend/` for the standalone parser, fake tracker session, request
+boundaries, cancellation while waiting for the indexer session, and authenticated
+router.
+
+Run `node --test src/utils/__tests__/releaseNfo.test.mjs` in `frontend/` for lazy
 loading, cancellation, retry focus, and reopening.
 
 When changing recognition, use synthetic fixtures for the supported layouts and

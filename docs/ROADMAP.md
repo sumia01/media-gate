@@ -77,6 +77,8 @@
 - [x] Use the larger NFO sample to recognize marked subtitle cells, Dolby TrueHD, and release-name headers for individual episode blocks.
 - [x] Recognize explicit abbreviated fields, BDInfo track tables, and additional framed layouts from the 160-NFO sample.
 - [x] Preserve wrapped subtitle lists and confirmed sidecar files while excluding unchecked tracks, source-disc reports, and ambiguous episode assignments.
+- [x] Extract NFO track recognition into `internal/nfo` for reuse with text from any source.
+- [ ] **Low priority:** The nCore NFO parser in `v0.52.1` is sufficient for now. Revisit format coverage when new examples show missed or misclassified tracks. The last replay found both audio and subtitles in 136 of 160 NFOs; leave ambiguous entries unknown ([ADR-156](DECISIONS.md#adr-156-on-demand-ncore-nfo-inspection)).
 
 ## Phase 3: Download Management (Sonarr/Radarr replacement) ✅
 - [x] Download model + CRUD API (persistent Download records, POST/GET/PUT /downloads)

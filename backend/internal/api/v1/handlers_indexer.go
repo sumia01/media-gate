@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sumia01/media-gate/internal/indexer"
+	"github.com/sumia01/media-gate/internal/nfo"
 	"github.com/sumia01/media-gate/internal/settings"
 	"github.com/sumia01/media-gate/internal/store"
 )
@@ -176,7 +177,7 @@ func (h *Handlers) GetIndexerNfo(ctx context.Context, req GetIndexerNfoRequestOb
 	if req.Id <= 0 {
 		return GetIndexerNfo400JSONResponse{Code: http.StatusBadRequest, Message: "invalid indexer ID"}, nil
 	}
-	nfo, err := h.indexerSvc.GetReleaseNFO(ctx, uint(req.Id), req.TorrentId)
+	result, err := h.indexerSvc.GetReleaseNFO(ctx, uint(req.Id), req.TorrentId)
 	switch {
 	case errors.Is(err, indexer.ErrInvalidNFORequest):
 		return GetIndexerNfo400JSONResponse{Code: http.StatusBadRequest, Message: "invalid torrent ID"}, nil
@@ -185,16 +186,17 @@ func (h *Handlers) GetIndexerNfo(ctx context.Context, req GetIndexerNfoRequestOb
 	case err != nil:
 		return GetIndexerNfo502JSONResponse{Code: http.StatusBadGateway, Message: "could not load NFO from tracker"}, nil
 	}
-	episodes := make([]NfoEpisode, 0, len(nfo.Episodes))
-	for _, ep := range nfo.Episodes {
+	summary := result.Summary
+	episodes := make([]NfoEpisode, 0, len(summary.Episodes))
+	for _, ep := range summary.Episodes {
 		episodes = append(episodes, NfoEpisode{Episode: ep.Episode, Tracks: nfoTracksToAPI(ep.Tracks)})
 	}
 	return GetIndexerNfo200JSONResponse{
-		Text: nfo.Text, Release: nfoTracksToAPI(nfo.Release), Episodes: episodes,
+		Text: result.Text, Release: nfoTracksToAPI(summary.Release), Episodes: episodes,
 	}, nil
 }
 
-func nfoTracksToAPI(tracks indexer.NFOTracks) NfoTracks {
+func nfoTracksToAPI(tracks nfo.Tracks) NfoTracks {
 	subtitles := make([]NfoSubtitle, 0, len(tracks.Subtitles))
 	for _, track := range tracks.Subtitles {
 		subtitles = append(subtitles, NfoSubtitle{Language: track.Language, Forced: track.Forced})

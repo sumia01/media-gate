@@ -1,4 +1,4 @@
-package indexer
+package nfo
 
 import (
 	"regexp"
@@ -13,7 +13,7 @@ var (
 	nfoBDSubtitles = regexp.MustCompile(`(?i)^presentation[ \t]+graphics[ \t]+`)
 )
 
-func nfoBDTracks(line, section string) ([]string, []NFOSubtitle) {
+func nfoBDTracks(line, section string) ([]string, []Subtitle) {
 	row := nfoBDTrack.FindStringSubmatch(line)
 	if row == nil || nfoUnavailable(row[2]) {
 		return nil, nil

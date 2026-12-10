@@ -1,4 +1,4 @@
-package indexer
+package nfo
 
 import (
 	"regexp"
@@ -224,7 +224,7 @@ func nfoTrackLabel(label string) bool {
 	return valid && len(languages) == 1
 }
 
-func nfoSubtitleRow(label, value, raw string, columns []string) []NFOSubtitle {
+func nfoSubtitleRow(label, value, raw string, columns []string) []Subtitle {
 	if language := nfoLanguage(label); len(columns) != 0 && language != "" {
 		rawLabel, rawValue, _ := strings.Cut(raw, ":")
 		cells := nfoColumns(rawValue)
@@ -236,11 +236,11 @@ func nfoSubtitleRow(label, value, raw string, columns []string) []NFOSubtitle {
 		if len(cells) != len(columns) {
 			return nil
 		}
-		var result []NFOSubtitle
+		var result []Subtitle
 		for i, cell := range cells {
 			cell = nfoBundledSubtitleValue(cell)
 			if nfoCheckedBox.MatchString(strings.TrimSpace(cell)) && !nfoUnavailable(cell) {
-				result = append(result, NFOSubtitle{Language: language, Forced: nfoMarkedForced(columns[i])})
+				result = append(result, Subtitle{Language: language, Forced: nfoMarkedForced(columns[i])})
 			}
 		}
 		return result
@@ -304,7 +304,7 @@ func nfoSubtitleContinuation(value string) bool {
 
 // Compact lists may break later qualifiers out of the same language entry,
 // e.g. "HUN + forced", or explicitly mark both tracks, "HUN forced + full".
-func nfoSubtitleList(value string, defaultForced bool) []NFOSubtitle {
+func nfoSubtitleList(value string, defaultForced bool) []Subtitle {
 	value = nfoBundledSubtitleValue(value)
 	// A compact row can append a boolean flag to an explicit language,
 	// for example "Subtitles: English    Forced: No".
@@ -316,7 +316,7 @@ func nfoSubtitleList(value string, defaultForced bool) []NFOSubtitle {
 		}
 		value = value[:flag[0]] + qualifier
 	}
-	var result []NFOSubtitle
+	var result []Subtitle
 	var languages []string
 	var full, forced bool
 	flush := func() {
@@ -364,22 +364,22 @@ func nfoMentionsLanguage(value string) bool {
 	return false
 }
 
-func appendNFOSubtitles(result []NFOSubtitle, language string, full, forced bool) []NFOSubtitle {
+func appendNFOSubtitles(result []Subtitle, language string, full, forced bool) []Subtitle {
 	if full || !forced {
-		result = append(result, NFOSubtitle{Language: language})
+		result = append(result, Subtitle{Language: language})
 	}
 	if forced {
-		result = append(result, NFOSubtitle{Language: language, Forced: true})
+		result = append(result, Subtitle{Language: language, Forced: true})
 	}
 	return result
 }
 
-func nfoSubtitleColumns(languageRow, typeRow string) ([]NFOSubtitle, bool) {
+func nfoSubtitleColumns(languageRow, typeRow string) ([]Subtitle, bool) {
 	languages, types := nfoColumns(languageRow), nfoColumns(typeRow)
 	if len(languages) != len(types) {
 		return nil, false
 	}
-	var result []NFOSubtitle
+	var result []Subtitle
 	for i, cell := range languages {
 		language := nfoBundledSubtitleValue(cell)
 		names, valid := nfoTrackWords(language)
@@ -446,7 +446,7 @@ func (list *nfoWrappedSubtitles) append(fragment string) bool {
 	return false
 }
 
-func (list *nfoWrappedSubtitles) take() []NFOSubtitle {
+func (list *nfoWrappedSubtitles) take() []Subtitle {
 	subtitles := nfoSubtitleList(list.text.String(), false)
 	list.text.Reset()
 	list.depth = 0
