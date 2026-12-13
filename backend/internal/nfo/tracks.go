@@ -112,6 +112,7 @@ func nfoAudioLanguages(value string) []string {
 		if part == "" {
 			continue
 		}
+		part = nfoStripAudioCodecPrefix(part)
 		if language := nfoAudioLanguageAtEnd(part); language != "" {
 			languages = append(languages, language)
 			continue
@@ -132,6 +133,25 @@ func nfoAudioLanguages(value string) []string {
 		}
 	}
 	return languages
+}
+
+// A compact audio entry can carry its codec list in a leading bracket, one
+// codec per track, e.g. "[AC3/DTS] HuN 5.1 448, EnG 5.1 1509". The bracket
+// only describes the entries that follow; keep the per-track text.
+func nfoStripAudioCodecPrefix(part string) string {
+	if !strings.HasPrefix(part, "[") {
+		return part
+	}
+	end := strings.IndexByte(part, ']')
+	if end < 0 {
+		return part
+	}
+	for _, codec := range strings.Split(part[1:end], "/") {
+		if !nfoAudioCodec.MatchString(strings.TrimSpace(codec)) {
+			return part
+		}
+	}
+	return strings.TrimSpace(part[end+1:])
 }
 
 func nfoAudioParts(value string) []string {
@@ -319,12 +339,13 @@ func nfoSubtitleList(value string, defaultForced bool) []Subtitle {
 	var result []Subtitle
 	var languages []string
 	var full, forced bool
+	var languageForced bool
 	flush := func() {
 		isForced := forced || defaultForced
 		for _, language := range languages {
 			result = appendNFOSubtitles(result, language, full, isForced)
 		}
-		languages, full, forced = nil, false, false
+		languages, full, forced, languageForced = nil, false, false, false
 	}
 	for _, part := range nfoValueParts(value) {
 		names, valid := nfoTrackWords(part)
@@ -342,10 +363,17 @@ func nfoSubtitleList(value string, defaultForced bool) []Subtitle {
 		if len(names) != 0 {
 			flush()
 			languages = names
+			languageForced = nfoMarkedForced(part)
 		}
 		if len(languages) == 1 {
 			full = full || nfoFull.MatchString(part) || nfoNotForced.MatchString(part)
 			forced = forced || nfoMarkedForced(part)
+			// A detached forced marker after a plain language entry names
+			// an additional track, "HuN + Forced"; it does not downgrade
+			// the plain entry to forced-only.
+			if nfoMarkedForced(part) && len(names) == 0 && !languageForced {
+				full = true
+			}
 		} else if len(languages) > 1 && nfoMarkedForced(part) {
 			// Do not guess which language a shared modifier describes.
 			languages = nil

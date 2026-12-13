@@ -197,8 +197,41 @@ Megjegyzés: A Japán felirat külön letölthető.`,
 			release: Tracks{
 				Audio: []string{"hun", "eng"},
 				Subtitles: []Subtitle{
-					{Language: "hun", Forced: true}, {Language: "eng"},
+					{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng"},
 				},
+			},
+		},
+		{
+			name: "bracketed codec lists and additive forced entries in a HyperX NFO",
+			text: `The HyperX Proudly Presents:
+
+BeSZERvezve / American Ultra // 2015
+
+American.Ultra.2015.1080p.BluRay.DTS.x264.HuN-HyperX
+
+AV Infos
+Video: [x264] High@L4.1, CRF, 1920x1040, 23.976 fps
+Audio: [AC3/DTS] HuN 5.1 448, EnG 5.1 1509
+Subtitle: [SRT] HuN + Forced, EnG
+Chapters: Included
+
+Film Infos
+iMDb: http://www.imdb.com/title/tt3316948/
+Length: 1:35:42
+Size: 11.4 GB
+Source: CRiME + DVD`,
+			release: Tracks{
+				Audio:     []string{"hun", "eng"},
+				Subtitles: []Subtitle{{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng"}},
+			},
+		},
+		{
+			name: "bracketed codec lists pair one codec per compact entry",
+			text: `Audio: [AC3/DTS/DTS] HuN 5.1 640, HuN 5.1 768, EnG 5.1 1509
+Subtitle: [SRT] HuN + Forced, EnG`,
+			release: Tracks{
+				Audio:     []string{"hun", "eng"},
+				Subtitles: []Subtitle{{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng"}},
 			},
 		},
 		{
@@ -225,7 +258,7 @@ Type: Forced + Full │ Full`,
            Polish full, forced, French (non-forced)
 Notes: Spanish subtitles are available separately.`,
 			release: Tracks{Subtitles: []Subtitle{
-				{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng", Forced: true},
+				{Language: "hun"}, {Language: "hun", Forced: true}, {Language: "eng"}, {Language: "eng", Forced: true},
 				{Language: "pol"}, {Language: "pol", Forced: true}, {Language: "fre"},
 			}},
 		},
