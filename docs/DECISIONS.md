@@ -2559,3 +2559,15 @@ An offline replay of 160 separate NFOs from three upload-age groups corrected bo
 **Parser package boundary**: `internal/nfo` owns format recognition so any caller with NFO text can use it. `nfo.Parse` returns the reported audio languages and subtitles, with release and explicit episode entries kept separate. The indexer retains tracker access and returns the original text alongside the summary for the viewer.
 
 **Bracketed codecs and additive forced entries**: A leading bracketed codec list names one codec per entry in a compact audio row, e.g. `Audio: [AC3/DTS] HuN 5.1 448, EnG 5.1 1509`; strip the bracket and read the language-first entries it introduces. A detached forced marker after a plain language entry, e.g. `Subtitle: [SRT] HuN + Forced, EnG`, names an additional forced track rather than downgrading the plain entry: the release reports Hungarian full, Hungarian forced, and English. A forced qualifier attached to the entry itself, e.g. `Hungarian (Forced)`, still reports forced only.
+
+## ADR-157: Prowlarr regex and templated filter compatibility
+**Date**: 2026-12-27
+**Status**: Accepted
+
+**Context**: Remote Prowlarr v11 definitions use .NET regex features, including negative lookaheads, and template filter arguments against `.Result`. After the refreshed nCore definition added an `_ishun` lookahead filter, Go's `regexp` rejected the pattern for every result row, so the indexer silently skipped all rows and returned no results. Its title and description filters also depend on other extracted fields.
+
+**Decision**: Keep Go's `regexp` as the fast path for `regexp` and `re_replace`, but fall back to `github.com/dlclark/regexp2` with a bounded match timeout when Go cannot compile the pattern. Evaluate HTML and JSON search fields in dependency order based on `.Result.<field>` references in text, defaults, and filter arguments; render filter argument templates against the current result context before applying filters. Preserve optional/implicit-optional handling and default fallbacks.
+
+**Rationale**: Supporting the definition language rather than patching nCore locally also covers other cached Prowlarr definitions with lookarounds and templated filter arguments. Dependency ordering prevents nondeterministic map iteration from evaluating a referencing field before its source.
+
+**Verification**: Focused tests cover the nCore lookahead pipeline, lookaround `regexp`/`re_replace` filters, templated filter arguments, an HTML search with nCore-style fields, and field-name ordering. The full uncached backend suite passed (1,511 tests across 49 packages) and focused `golangci-lint` passed. No live provider request or production change was made.

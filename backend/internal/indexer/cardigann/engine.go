@@ -11,6 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -674,68 +675,68 @@ var implicitOptionalFields = map[string]bool{
 	"imdbid": true,
 }
 
-func (e *Engine) parseRow(row *goquery.Selection, tmplCtx *TemplateContext) (*SearchResult, error) {
-	fields := make(map[string]string)
+var resultFieldRefRe = regexp.MustCompile(`\.Result\.([a-zA-Z0-9_]+)`)
 
-	// First pass: extract all fields so .Result references work.
-	for name, fieldDef := range e.def.Search.Fields {
-		val, err := e.extractField(row, fieldDef)
-		if err != nil {
-			if fieldDef.Optional || implicitOptionalFields[name] {
-				continue
+// orderedFieldNames returns all search fields in dependency order so filters,
+// defaults, and text templates can reference .Result fields already evaluated.
+func (e *Engine) orderedFieldNames() []string {
+	names := make([]string, 0, len(e.def.Search.Fields))
+	for name := range e.def.Search.Fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	deps := make(map[string][]string, len(names))
+	for _, name := range names {
+		fieldDef := e.def.Search.Fields[name]
+		seen := make(map[string]bool)
+		addRefs := func(value string) {
+			for _, m := range resultFieldRefRe.FindAllStringSubmatch(value, -1) {
+				dep := m[1]
+				if dep == name || seen[dep] {
+					continue
+				}
+				if _, ok := e.def.Search.Fields[dep]; !ok {
+					continue
+				}
+				seen[dep] = true
+				deps[name] = append(deps[name], dep)
 			}
-			return nil, fmt.Errorf("field %q: %w", name, err)
 		}
-		fields[name] = val
+		addRefs(fieldDef.Text)
+		addRefs(fieldDef.Default)
+		for _, f := range fieldDef.Filters {
+			for _, arg := range f.Args {
+				addRefs(arg)
+			}
+		}
 	}
 
-	return e.buildSearchResult(fields, tmplCtx)
+	ordered := make([]string, 0, len(names))
+	visited := make(map[string]bool, len(names))
+	visiting := make(map[string]bool, len(names))
+	var visit func(string)
+	visit = func(name string) {
+		if visited[name] || visiting[name] {
+			return
+		}
+		visiting[name] = true
+		for _, dep := range deps[name] {
+			visit(dep)
+		}
+		delete(visiting, name)
+		visited[name] = true
+		ordered = append(ordered, name)
+	}
+	for _, name := range names {
+		visit(name)
+	}
+	return ordered
 }
 
-// buildSearchResult applies defaults, renders text templates, and constructs a SearchResult
-// from extracted field values. Shared by both HTML and JSON parsing paths.
-func (e *Engine) buildSearchResult(fields map[string]string, tmplCtx *TemplateContext) (*SearchResult, error) {
-	// Apply defaults for empty optional fields (default values may reference .Result).
-	for name, fieldDef := range e.def.Search.Fields {
-		if fieldDef.Default == "" || fields[name] != "" {
-			continue
-		}
-		ctx := &TemplateContext{
-			Config:     tmplCtx.Config,
-			Keywords:   tmplCtx.Keywords,
-			Query:      tmplCtx.Query,
-			Categories: tmplCtx.Categories,
-			Result:     fields,
-		}
-		rendered, err := RenderTemplate(fieldDef.Default, ctx)
-		if err != nil {
-			continue
-		}
-		fields[name] = rendered
-	}
-
-	// Render text fields in dependency order: fields that reference .Result
-	// (i.e. depend on other extracted/rendered values) must come after fields
-	// that don't, so their dependencies are already resolved. Without this
-	// ordering, Go map iteration is non-deterministic and a field like
-	// "download" (which uses .Result._apikey) could be rendered before
-	// "_apikey" (which uses .Config.apikey), leaving a raw template literal
-	// in the URL.
-	textFields := make([]string, 0, len(e.def.Search.Fields))
-	textFieldsDep := make([]string, 0)
-	for name, fieldDef := range e.def.Search.Fields {
-		if fieldDef.Text == "" {
-			continue
-		}
-		if strings.Contains(fieldDef.Text, ".Result.") {
-			textFieldsDep = append(textFieldsDep, name)
-		} else {
-			textFields = append(textFields, name)
-		}
-	}
-	textFields = append(textFields, textFieldsDep...)
-
-	for _, name := range textFields {
+func (e *Engine) evaluateFields(tmplCtx *TemplateContext, extract func(FieldDef, *TemplateContext) (string, error)) (map[string]string, error) {
+	fields := make(map[string]string, len(e.def.Search.Fields))
+	for _, name := range e.orderedFieldNames() {
 		fieldDef := e.def.Search.Fields[name]
 		ctx := &TemplateContext{
 			Config:     tmplCtx.Config,
@@ -743,26 +744,37 @@ func (e *Engine) buildSearchResult(fields map[string]string, tmplCtx *TemplateCo
 			Query:      tmplCtx.Query,
 			Categories: tmplCtx.Categories,
 			Result:     fields,
+			False:      tmplCtx.False,
 		}
-		rendered, err := RenderTemplate(fieldDef.Text, ctx)
+		val, err := extract(fieldDef, ctx)
 		if err != nil {
-			if fieldDef.Optional {
+			if fieldDef.Optional || implicitOptionalFields[name] {
 				continue
 			}
-			return nil, fmt.Errorf("rendering text for field %q: %w", name, err)
+			return nil, fmt.Errorf("field %q: %w", name, err)
 		}
-
-		// Apply filters to the rendered text value (e.g. urlencode on _apikey).
-		if len(fieldDef.Filters) > 0 {
-			rendered, err = ApplyFilters(rendered, fieldDef.Filters)
-			if err != nil {
-				return nil, fmt.Errorf("filtering field %q: %w", name, err)
+		if val == "" && fieldDef.Default != "" {
+			if rendered, renderErr := RenderTemplate(fieldDef.Default, ctx); renderErr == nil {
+				val = rendered
 			}
 		}
-
-		fields[name] = rendered
+		fields[name] = val
 	}
+	return fields, nil
+}
 
+func (e *Engine) parseRow(row *goquery.Selection, tmplCtx *TemplateContext) (*SearchResult, error) {
+	fields, err := e.evaluateFields(tmplCtx, func(fieldDef FieldDef, ctx *TemplateContext) (string, error) {
+		return e.extractField(row, fieldDef, ctx)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return e.buildSearchResult(fields)
+}
+
+// buildSearchResult constructs a SearchResult from fully evaluated fields.
+func (e *Engine) buildSearchResult(fields map[string]string) (*SearchResult, error) {
 	r := &SearchResult{
 		Title:    fields["title"],
 		Details:  e.maybeResolveURL(fields["details"]),
@@ -789,7 +801,7 @@ func (e *Engine) buildSearchResult(fields map[string]string, tmplCtx *TemplateCo
 	return r, nil
 }
 
-func (e *Engine) extractField(row *goquery.Selection, fieldDef FieldDef) (string, error) {
+func (e *Engine) extractField(row *goquery.Selection, fieldDef FieldDef, ctx *TemplateContext) (string, error) {
 	// Case mapping: select the first matching selector from the case map.
 	if len(fieldDef.Case) > 0 && fieldDef.Selector == "" && fieldDef.Text == "" {
 		for selector, value := range fieldDef.Case {
@@ -797,7 +809,7 @@ func (e *Engine) extractField(row *goquery.Selection, fieldDef FieldDef) (string
 				val := value
 				if len(fieldDef.Filters) > 0 {
 					var err error
-					val, err = ApplyFilters(val, fieldDef.Filters)
+					val, err = ApplyFiltersWithContext(val, fieldDef.Filters, ctx)
 					if err != nil {
 						return "", err
 					}
@@ -808,9 +820,19 @@ func (e *Engine) extractField(row *goquery.Selection, fieldDef FieldDef) (string
 		return "", nil
 	}
 
-	// Text-only field (static value or template, processed later).
+	// Text-only field (static value or template).
 	if fieldDef.Text != "" && fieldDef.Selector == "" {
-		return fieldDef.Text, nil
+		value, err := RenderTemplate(fieldDef.Text, ctx)
+		if err != nil {
+			return "", fmt.Errorf("rendering text: %w", err)
+		}
+		if len(fieldDef.Filters) > 0 {
+			value, err = ApplyFiltersWithContext(value, fieldDef.Filters, ctx)
+			if err != nil {
+				return "", err
+			}
+		}
+		return value, nil
 	}
 
 	sel := row
@@ -834,7 +856,7 @@ func (e *Engine) extractField(row *goquery.Selection, fieldDef FieldDef) (string
 
 	if len(fieldDef.Filters) > 0 {
 		var err error
-		value, err = ApplyFilters(value, fieldDef.Filters)
+		value, err = ApplyFiltersWithContext(value, fieldDef.Filters, ctx)
 		if err != nil {
 			return "", fmt.Errorf("applying filters: %w", err)
 		}
@@ -1159,27 +1181,30 @@ func (e *Engine) parseRowsJSON(body []byte, tmplCtx *TemplateContext) ([]SearchR
 
 // parseRowJSON extracts fields from a single JSON object and builds a SearchResult.
 func (e *Engine) parseRowJSON(item map[string]any, parent map[string]any, tmplCtx *TemplateContext) (*SearchResult, error) {
-	fields := make(map[string]string)
-
-	for name, fieldDef := range e.def.Search.Fields {
-		val, err := e.extractFieldJSON(item, parent, fieldDef)
-		if err != nil {
-			if fieldDef.Optional || implicitOptionalFields[name] {
-				continue
-			}
-			return nil, fmt.Errorf("field %q: %w", name, err)
-		}
-		fields[name] = val
+	fields, err := e.evaluateFields(tmplCtx, func(fieldDef FieldDef, ctx *TemplateContext) (string, error) {
+		return e.extractFieldJSON(item, parent, fieldDef, ctx)
+	})
+	if err != nil {
+		return nil, err
 	}
-
-	return e.buildSearchResult(fields, tmplCtx)
+	return e.buildSearchResult(fields)
 }
 
 // extractFieldJSON extracts a single field value from a JSON object.
-func (e *Engine) extractFieldJSON(item map[string]any, parent map[string]any, fieldDef FieldDef) (string, error) {
-	// Text-only field (no selector): template rendering happens in buildSearchResult.
+func (e *Engine) extractFieldJSON(item map[string]any, parent map[string]any, fieldDef FieldDef, ctx *TemplateContext) (string, error) {
+	// Text-only field (no selector).
 	if fieldDef.Text != "" && fieldDef.Selector == "" {
-		return fieldDef.Text, nil
+		value, err := RenderTemplate(fieldDef.Text, ctx)
+		if err != nil {
+			return "", fmt.Errorf("rendering text: %w", err)
+		}
+		if len(fieldDef.Filters) > 0 {
+			value, err = ApplyFiltersWithContext(value, fieldDef.Filters, ctx)
+			if err != nil {
+				return "", err
+			}
+		}
+		return value, nil
 	}
 
 	// No selector and no text: nothing to extract.
@@ -1221,7 +1246,7 @@ func (e *Engine) extractFieldJSON(item map[string]any, parent map[string]any, fi
 	}
 
 	if len(fieldDef.Filters) > 0 {
-		value, err = ApplyFilters(value, fieldDef.Filters)
+		value, err = ApplyFiltersWithContext(value, fieldDef.Filters, ctx)
 		if err != nil {
 			return "", fmt.Errorf("applying filters: %w", err)
 		}

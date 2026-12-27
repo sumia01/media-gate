@@ -80,6 +80,7 @@
 - [x] Extract NFO track recognition into `internal/nfo` for reuse with text from any source.
 - [x] Recognize dotted audio track numbers (`Audio.1`, `Audio.2`) in framed NFOs.
 - [x] Recognize bracketed codec lists (`Audio: [AC3/DTS] HuN 5.1 448, EnG 5.1 1509`) and additive forced entries (`Subtitle: HuN + Forced, EnG`) in compact NFO rows.
+- [x] Prowlarr v11 regex and templated filter compatibility — `regexp2` fallback with bounded timeout for .NET lookarounds, dependency-ordered field evaluation, and filter argument template rendering ([ADR-157](DECISIONS.md#adr-157-prowlarr-regex-and-templated-filter-compatibility)).
 - [ ] **Low priority:** The nCore NFO parser in `v0.52.1` is sufficient for now. Revisit format coverage when new examples show missed or misclassified tracks. The last replay found both audio and subtitles in 136 of 160 NFOs; leave ambiguous entries unknown ([ADR-156](DECISIONS.md#adr-156-on-demand-ncore-nfo-inspection)).
 
 ## Phase 3: Download Management (Sonarr/Radarr replacement) ✅

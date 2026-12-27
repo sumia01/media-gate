@@ -7,15 +7,42 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/dlclark/regexp2"
 )
 
 // fuzzytimeRe matches relative time expressions like "3 hours ago".
 var fuzzytimeRe = regexp.MustCompile(`(\d+)\s*(second|minute|hour|day|week|month|year)s?\s*ago`)
 
+const regexp2Timeout = 100 * time.Millisecond
+
 // ApplyFilters runs a pipeline of named filters on a value.
 func ApplyFilters(value string, filters []Filter) (string, error) {
+	return applyFilters(value, filters, nil)
+}
+
+// ApplyFiltersWithContext runs filters after rendering template arguments
+// against the current field result context.
+func ApplyFiltersWithContext(value string, filters []Filter, ctx *TemplateContext) (string, error) {
+	return applyFilters(value, filters, ctx)
+}
+
+func applyFilters(value string, filters []Filter, ctx *TemplateContext) (string, error) {
 	var err error
 	for _, f := range filters {
+		if ctx != nil {
+			args := make([]string, len(f.Args))
+			for i, arg := range f.Args {
+				if strings.Contains(arg, "{{") {
+					arg, err = RenderTemplate(arg, ctx)
+					if err != nil {
+						return "", fmt.Errorf("rendering filter %q arg: %w", f.Name, err)
+					}
+				}
+				args[i] = arg
+			}
+			f.Args = args
+		}
 		value, err = applyFilter(value, f)
 		if err != nil {
 			return "", fmt.Errorf("filter %q: %w", f.Name, err)
@@ -75,29 +102,60 @@ func filterRegexp(value string, args []string) (string, error) {
 	if len(args) < 1 {
 		return "", fmt.Errorf("regexp requires a pattern argument")
 	}
-	re, err := regexp.Compile(args[0])
+	if re, err := regexp.Compile(args[0]); err == nil {
+		matches := re.FindStringSubmatch(value)
+		if len(matches) == 0 {
+			return "", nil
+		}
+		if len(matches) > 1 {
+			return matches[1], nil
+		}
+		return matches[0], nil
+	}
+
+	// Prowlarr/Cardigann definitions use .NET regex features such as
+	// lookarounds that Go's regexp package rejects. Fall back to regexp2.
+	re, err := compileRegexp2(args[0])
 	if err != nil {
 		return "", err
 	}
-	matches := re.FindStringSubmatch(value)
-	if len(matches) == 0 {
+	m, err := re.FindStringMatch(value)
+	if err != nil {
+		return "", err
+	}
+	if m == nil {
 		return "", nil
 	}
-	if len(matches) > 1 {
-		return matches[1], nil
+	groups := m.Groups()
+	if len(groups) > 1 {
+		return groups[1].String(), nil
 	}
-	return matches[0], nil
+	return m.String(), nil
 }
 
 func filterReReplace(value string, args []string) (string, error) {
 	if len(args) < 2 {
 		return "", fmt.Errorf("re_replace requires pattern and replacement arguments")
 	}
-	re, err := regexp.Compile(args[0])
+	if re, err := regexp.Compile(args[0]); err == nil {
+		return re.ReplaceAllString(value, args[1]), nil
+	}
+
+	// See filterRegexp: support .NET-only constructs found in remote definitions.
+	re, err := compileRegexp2(args[0])
 	if err != nil {
 		return "", err
 	}
-	return re.ReplaceAllString(value, args[1]), nil
+	return re.Replace(value, args[1], -1, -1)
+}
+
+func compileRegexp2(pattern string) (*regexp2.Regexp, error) {
+	re, err := regexp2.Compile(pattern, regexp2.None)
+	if err != nil {
+		return nil, err
+	}
+	re.MatchTimeout = regexp2Timeout
+	return re, nil
 }
 
 // filterDateparse converts a date string using the Cardigann date layout.
