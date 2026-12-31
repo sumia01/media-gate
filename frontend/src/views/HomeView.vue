@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, Eye } from 'lucide-vue-next'
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import client from '@/api/client'
 import DiscoverCard from '@/components/media/DiscoverCard.vue'
 import DiscoverFilter from '@/components/media/DiscoverFilter.vue'
@@ -13,8 +12,6 @@ import { useWatchedLibrary } from '@/composables/useWatchedLibrary'
 import type { DiscoverItem, MediaItem } from '@/types/api'
 import { posterUrl } from '@/utils/media'
 
-const router = useRouter()
-
 const recentItems = ref<MediaItem[]>([])
 const recentLoading = ref(true)
 const recentFailed = ref(false)
@@ -24,6 +21,7 @@ onUnmounted(() => controller.abort())
 const {
   isWatched,
   isInLibrary,
+  libraryMediaId,
   libraryReady,
   libraryLoading,
   libraryFailed,
@@ -83,10 +81,6 @@ async function fetchRecent() {
   }
 }
 
-function goToMedia(item: MediaItem) {
-  router.push({ name: 'media-detail', params: { id: item.id } })
-}
-
 function getRecentPoster(item: MediaItem): string | null {
   if (item.metadata?.posterPath) {
     return posterUrl(item)
@@ -114,11 +108,11 @@ function getRecentPoster(item: MediaItem): string | null {
         <button type="button" class="ml-2 underline underline-offset-2 hover:text-amber-200" @click="fetchRecent">Retry</button>
       </div>
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-        <div
+        <RouterLink
           v-for="item in recentItems"
           :key="item.id"
-          class="group relative rounded-lg overflow-hidden bg-[#161b2e] border border-violet-900/20 hover:border-violet-500/40 transition-colors duration-200 cursor-pointer"
-          @click="goToMedia(item)"
+          :to="{ name: 'media-detail', params: { id: item.id } }"
+          class="group relative block rounded-lg overflow-hidden bg-[#161b2e] border border-violet-900/20 hover:border-violet-500/40 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
         >
           <div class="aspect-[2/3] bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20 flex items-center justify-center overflow-hidden relative">
             <img
@@ -147,7 +141,7 @@ function getRecentPoster(item: MediaItem): string | null {
             <p class="text-sm font-medium text-gray-200 truncate">{{ item.title }}</p>
             <p class="text-xs text-gray-500 mt-1">{{ item.year }}</p>
           </div>
-        </div>
+        </RouterLink>
       </div>
     </section>
 
@@ -175,6 +169,7 @@ function getRecentPoster(item: MediaItem): string | null {
           v-for="item in feed.items"
           :key="discoverKey(item)"
           :item="item"
+          :media-id="libraryMediaId(item)"
           :in-library="isInLibrary(item)"
           :watched="isWatched(item)"
           @click="goToPreview(item)"

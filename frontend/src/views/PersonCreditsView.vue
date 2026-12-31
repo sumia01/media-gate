@@ -31,6 +31,7 @@ let controller: AbortController | undefined
 const {
   isWatched,
   isInLibrary,
+  libraryMediaId,
   libraryReady,
   libraryLoading,
   libraryFailed,
@@ -259,6 +260,7 @@ onUnmounted(() => controller?.abort())
             v-for="item in visibleMovies"
             :key="`movie:${item.externalId}`"
             :item="item"
+            :media-id="libraryMediaId(item)"
             :in-library="isInLibrary(item)"
             :watched="isWatched(item)"
             @click="goToPreview(item)"
@@ -289,6 +291,7 @@ onUnmounted(() => controller?.abort())
             v-for="item in visibleSeries"
             :key="`series:${item.externalId}`"
             :item="item"
+            :media-id="libraryMediaId(item)"
             :in-library="isInLibrary(item)"
             :watched="isWatched(item)"
             @click="goToPreview(item)"

@@ -167,6 +167,16 @@ async function mount(t, options = {}) {
   })
   const root = node('root')
   const app = renderer.createApp(View)
+  app.component(
+    'RouterLink',
+    Vue.defineComponent({
+      props: ['to'],
+      setup:
+        (props, { slots }) =>
+        () =>
+          Vue.h('a', { href: String(props.to?.name ?? '') }, slots.default?.()),
+    }),
+  )
   app.mount(root)
   let mounted = true
   const unmount = () => {

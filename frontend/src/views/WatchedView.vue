@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Eye, X } from 'lucide-vue-next'
 import { onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import client from '@/api/client'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import DiscoverResultsStatus from '@/components/media/DiscoverResultsStatus.vue'
@@ -10,7 +9,6 @@ import { usePagedDiscover } from '@/composables/usePagedDiscover'
 import { useWatchedPosters } from '@/composables/useWatchedPosters'
 import type { WatchedItem } from '@/types/api'
 
-const router = useRouter()
 const error = ref('')
 const removed = ref(new Set<string>())
 const deleting = ref(new Set<number>())
@@ -66,12 +64,12 @@ async function unmark(item: WatchedItem) {
   }
 }
 
-function navigate(item: WatchedItem) {
-  router.push({
+function previewRoute(item: WatchedItem) {
+  return {
     name: 'media-preview',
     params: { source: item.source, externalId: String(item.externalId) },
     query: { mediaType: item.mediaType },
-  })
+  }
 }
 </script>
 
@@ -87,39 +85,43 @@ function navigate(item: WatchedItem) {
       <div
         v-for="item in items"
         :key="item.id"
-        class="group relative rounded-lg overflow-hidden bg-[#161b2e] border border-violet-900/20 cursor-pointer hover:border-violet-500/40 transition-all duration-200"
-        @click="navigate(item)"
+        class="group relative rounded-lg overflow-hidden bg-[#161b2e] border border-violet-900/20 hover:border-violet-500/40 transition-all duration-200"
       >
-        <!-- Poster -->
-        <div class="aspect-[2/3] bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20 flex items-center justify-center">
-          <img
-            v-if="itemPosterUrl(item)"
-            :src="itemPosterUrl(item)!"
-            :alt="item.title"
-            class="w-full h-full object-cover"
-            loading="lazy"
-            @error="onPosterError(item)"
-          />
-          <span v-else class="text-4xl text-gray-600">
-            {{ item.mediaType === 'movie' ? '&#127910;' : '&#128250;' }}
-          </span>
-        </div>
-
-        <!-- Info -->
-        <div class="p-2.5">
-          <p class="text-sm font-medium text-gray-200 truncate">{{ item.title }}</p>
-          <div class="flex items-center gap-2 mt-1">
-            <span v-if="item.year" class="text-xs text-gray-500">{{ item.year }}</span>
-            <span
-              class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
-              :class="item.mediaType === 'movie'
-                ? 'bg-violet-600/20 text-violet-300'
-                : 'bg-fuchsia-600/20 text-fuchsia-300'"
-            >
-              {{ item.mediaType }}
+        <RouterLink
+          :to="previewRoute(item)"
+          class="block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+        >
+          <!-- Poster -->
+          <div class="aspect-[2/3] bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20 flex items-center justify-center">
+            <img
+              v-if="itemPosterUrl(item)"
+              :src="itemPosterUrl(item)!"
+              :alt="item.title"
+              class="w-full h-full object-cover"
+              loading="lazy"
+              @error="onPosterError(item)"
+            />
+            <span v-else class="text-4xl text-gray-600">
+              {{ item.mediaType === 'movie' ? '&#127910;' : '&#128250;' }}
             </span>
           </div>
-        </div>
+
+          <!-- Info -->
+          <div class="p-2.5">
+            <p class="text-sm font-medium text-gray-200 truncate">{{ item.title }}</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span v-if="item.year" class="text-xs text-gray-500">{{ item.year }}</span>
+              <span
+                class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full"
+                :class="item.mediaType === 'movie'
+                  ? 'bg-violet-600/20 text-violet-300'
+                  : 'bg-fuchsia-600/20 text-fuchsia-300'"
+              >
+                {{ item.mediaType }}
+              </span>
+            </div>
+          </div>
+        </RouterLink>
 
         <!-- Unmark button (hover overlay) -->
         <button
@@ -132,7 +134,7 @@ function navigate(item: WatchedItem) {
         </button>
 
         <!-- Watched badge -->
-        <div class="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-600/80 text-white text-[9px] font-medium">
+        <div class="pointer-events-none absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-600/80 text-white text-[9px] font-medium">
           <Eye class="w-3 h-3" />
           Watched
         </div>

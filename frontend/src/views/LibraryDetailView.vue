@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Eye, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import client from '@/api/client'
 import BaseModal from '@/components/BaseModal.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
@@ -13,7 +13,6 @@ import type { Library, MediaItem, MediaProfile } from '@/types/api'
 import { filterLibraryItems, libraryGenres, posterUrl } from '@/utils/media'
 
 const route = useRoute()
-const router = useRouter()
 const { jobs, triggerSync, triggerMatch, hasActiveJob, onJobDone } = useJobQueue()
 const { openSearch, setActiveLibrary } = useGlobalSearch()
 const { on, off } = useEventStream()
@@ -190,10 +189,6 @@ async function loadAll() {
   profiles.value = profileRes.data?.profiles ?? []
   await fetchLibrary(id)
   await Promise.all([fetchMedia(id), fetchWatched()])
-}
-
-function navigateToMedia(item: MediaItem) {
-  router.push({ name: 'media-detail', params: { id: item.id } })
 }
 
 // SSE: real-time refresh when items are synced or matched in this library.
@@ -398,14 +393,14 @@ onBeforeRouteLeave(() => {
         </button>
       </div>
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-        <div
+        <RouterLink
           v-for="item in filteredItems"
           :key="item.id"
-          class="group relative rounded-lg overflow-hidden bg-[#161b2e] border transition-colors duration-200 cursor-pointer"
+          :to="{ name: 'media-detail', params: { id: item.id } }"
+          class="group relative block rounded-lg overflow-hidden bg-[#161b2e] border transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
           :class="item.id === matchingItemId
             ? 'border-violet-500/30'
             : 'border-violet-900/20 hover:border-violet-500/30'"
-          @click="navigateToMedia(item)"
         >
           <!-- Poster -->
           <div class="relative aspect-[2/3] bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20 flex items-center justify-center overflow-hidden">
@@ -449,7 +444,7 @@ onBeforeRouteLeave(() => {
               </span>
             </div>
           </div>
-        </div>
+        </RouterLink>
       </div>
     </div>
 

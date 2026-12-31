@@ -39,6 +39,7 @@ const endpoint = computed(() => {
 const {
   isWatched,
   isInLibrary,
+  libraryMediaId,
   libraryReady,
   libraryLoading,
   libraryFailed,
@@ -100,6 +101,7 @@ onMounted(() => {
         v-for="item in items"
         :key="discoverKey(item)"
         :item="item"
+        :media-id="libraryMediaId(item)"
         :in-library="isInLibrary(item)"
         :watched="isWatched(item)"
         @click="goToPreview(item)"

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import client from '@/api/client'
 import { useEventStream } from '@/composables/useEventStream'
 import type { Download, TorrentFile } from '@/types/api'
 import { formatBytes, formatSize } from '@/utils/media'
 
-const router = useRouter()
 const { on, off } = useEventStream()
 
 const INITIAL_LIMIT = 30
@@ -179,10 +177,6 @@ async function deleteDownload(id: number) {
   await fetchDownloads()
 }
 
-function openMedia(mediaItemId: number) {
-  router.push({ name: 'media-detail', params: { id: mediaItemId } })
-}
-
 function statusColor(status: string) {
   switch (status) {
     case 'pending':
@@ -343,13 +337,13 @@ onUnmounted(() => {
               </div>
 
               <!-- Media item title link -->
-              <button
+              <RouterLink
                 v-if="dl.mediaItemTitle"
-                class="text-xs text-violet-400 hover:text-violet-300 transition-colors duration-200 mt-1 truncate block max-w-full text-left cursor-pointer"
-                @click="openMedia(dl.mediaItemId)"
+                :to="{ name: 'media-detail', params: { id: dl.mediaItemId } }"
+                class="text-xs text-violet-400 hover:text-violet-300 transition-colors duration-200 mt-1 truncate block max-w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
               >
                 {{ dl.mediaItemTitle }}
-              </button>
+              </RouterLink>
 
               <p class="text-sm font-medium text-gray-200 truncate mt-0.5">{{ dl.title }}</p>
 
@@ -407,14 +401,14 @@ onUnmounted(() => {
             <div class="flex items-center gap-2 flex-shrink-0">
               <span v-if="dl.size" class="text-xs text-gray-500 hidden sm:inline">{{ formatSize(dl.size) }}</span>
 
-              <!-- Open in library button -->
-              <button
-                class="text-[10px] px-2 py-1 rounded border border-violet-800/30 text-gray-400 hover:text-violet-300 hover:border-violet-500/50 transition-colors duration-200"
+              <!-- Open in library link -->
+              <RouterLink
+                :to="{ name: 'media-detail', params: { id: dl.mediaItemId } }"
+                class="text-[10px] px-2 py-1 rounded border border-violet-800/30 text-gray-400 hover:text-violet-300 hover:border-violet-500/50 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
                 title="Open media in library"
-                @click="openMedia(dl.mediaItemId)"
               >
                 <ExternalLink class="w-3.5 h-3.5 inline-block" />
-              </button>
+              </RouterLink>
 
               <!-- Files button -->
               <button

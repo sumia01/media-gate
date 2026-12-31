@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { ChevronRight, X } from 'lucide-vue-next'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import client from '@/api/client'
 import { useGlobalSearch } from '@/composables/useGlobalSearch'
 import type { MatchCandidate } from '@/types/api'
 
-const router = useRouter()
 const { searchMediaType, closeSearch } = useGlobalSearch()
 
 const query = ref('')
@@ -66,13 +64,18 @@ async function search(q: string) {
   candidates.value = data?.candidates ?? []
 }
 
-function navigateToPreview(candidate: MatchCandidate) {
-  closeSearch()
-  router.push({
+function candidateRoute(candidate: MatchCandidate) {
+  return {
     name: 'media-preview',
     params: { source: candidate.source, externalId: candidate.externalId },
     query: { mediaType: searchMediaType.value },
-  })
+  }
+}
+
+function onResultClick(event: MouseEvent) {
+  if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    closeSearch()
+  }
 }
 
 function handleBackdropClick(e: MouseEvent) {
@@ -151,11 +154,12 @@ function handleBackdropClick(e: MouseEvent) {
 
           <!-- Results -->
           <div v-else>
-            <div
+            <RouterLink
               v-for="candidate in candidates"
               :key="`${candidate.source}-${candidate.externalId}`"
-              class="flex items-start gap-3 px-4 py-3 border-b border-gray-800/40 last:border-0 hover:bg-violet-900/10 transition-colors duration-150 cursor-pointer"
-              @click="navigateToPreview(candidate)"
+              :to="candidateRoute(candidate)"
+              class="flex items-start gap-3 px-4 py-3 border-b border-gray-800/40 last:border-0 hover:bg-violet-900/10 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+              @click="onResultClick"
             >
               <!-- Poster thumbnail -->
               <div class="w-11 h-16 flex-shrink-0 rounded overflow-hidden bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20">
@@ -186,7 +190,7 @@ function handleBackdropClick(e: MouseEvent) {
               <div class="flex-shrink-0 self-center text-gray-600">
                 <ChevronRight class="w-3 h-3" />
               </div>
-            </div>
+            </RouterLink>
           </div>
         </div>
       </div>

@@ -97,6 +97,7 @@ async function mountView(t) {
       useWatchedLibrary: () => ({
         isWatched: () => false,
         isInLibrary: () => false,
+        libraryMediaId: () => undefined,
         libraryReady: Vue.ref(true),
         libraryLoading: Vue.ref(false),
         libraryFailed: Vue.ref(false),

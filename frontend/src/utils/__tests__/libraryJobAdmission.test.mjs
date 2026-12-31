@@ -174,6 +174,16 @@ async function mountLibrary(t) {
   })
   const root = node('root')
   const app = renderer.createApp(viewModule.default)
+  app.component(
+    'RouterLink',
+    Vue.defineComponent({
+      props: ['to'],
+      setup:
+        (props, { slots }) =>
+        () =>
+          Vue.h('a', { href: String(props.to?.name ?? '') }, slots.default?.()),
+    }),
+  )
   app.config.errorHandler = (error) => vueErrors.push(error)
   app.mount(root)
   t.after(() => {

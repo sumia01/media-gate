@@ -798,6 +798,14 @@ See ADR-141 through ADR-143. Optional automatic lifecycle producers remain defer
 - [x] Cover cursor ties, deleted anchors, legacy undated items, malformed requests, privacy, retries, unmount/late responses and the local-list exemption from TMDB's 500-page cap
 - [x] Verify 1,457 uncached backend tests, 131 frontend tests, 251 focused race tests, both linters, generated/embedded build and disposable desktop/tablet/mobile browser flows plus fake-backed smoke
 
+## Phase 10.16: Native New-Tab Links for Media Cards ✅
+→ See ADR-158
+
+- [x] Render Discover, category, similar-title, and person-credit cards as real links while keeping library-aware plain-click navigation
+- [x] Convert Recently Added, library, watched, download, and global-search media links to anchors so Ctrl/Cmd-click, middle-click, and context-menu actions open new tabs
+- [x] Keep watched removal and global-search dismissal independent of modified clicks; add Discover card link and click regressions
+- [x] Verify 1,511 uncached backend tests across 49 packages, both linters, 134 frontend tests, type-check, production build, and disposable browser plain/Ctrl/middle-click flows
+
 ## Known Bugs ⬜
 - [x] Deleted library items with legacy local poster filenames appeared without artwork in Watched even though external details had a poster — recover missing/failed artwork through the existing exact-identity detail endpoint, bound lookups, cancel on navigation, and retain a placeholder on failure without altering watched records
 - [ ] Harness session-wide teardown can signal the backend twice (directly and through supervisor forwarding), force-quitting active work; use the single-target procedure in [queue shutdown verification](HARNESS.md#queue-shutdown-verification) until the harness signaling is fixed separately

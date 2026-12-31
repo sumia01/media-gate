@@ -17,6 +17,7 @@ designed for a homelab or lightweight server.
 ### Discover, request, and organize media
 
 - Browse recently added local media plus TMDB trending, popular, and similar-title feeds.
+- Open media cards and item links in Discover, libraries, watched, downloads, or search in a new tab with Ctrl/Cmd-click, middle-click, or the browser context menu; plain clicks keep SPA navigation.
 - Open cast members from media details and browse their acting credits in counted Movies and Series tabs with independent load-more controls.
 - Search TMDB and TVDB globally or from a library, inspect an external preview, and identify titles already in the local library.
 - Add movies or series to a selected library as requests, optionally selecting a quality profile and monitoring scope.

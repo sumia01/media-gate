@@ -2571,3 +2571,20 @@ An offline replay of 160 separate NFOs from three upload-age groups corrected bo
 **Rationale**: Supporting the definition language rather than patching nCore locally also covers other cached Prowlarr definitions with lookarounds and templated filter arguments. Dependency ordering prevents nondeterministic map iteration from evaluating a referencing field before its source.
 
 **Verification**: Focused tests cover the nCore lookahead pipeline, lookaround `regexp`/`re_replace` filters, templated filter arguments, an HTML search with nCore-style fields, and field-name ordering. The full uncached backend suite passed (1,511 tests across 49 packages) and focused `golangci-lint` passed. No live provider request or production change was made.
+
+## ADR-158: Native anchor links for media cards and item lists
+**Date**: 2026-12-31
+**Status**: Accepted
+
+**Context**: Media cards and item rows used button or div click handlers with `router.push`, so Ctrl/Cmd-click, middle-click, and browser context-menu actions could not open items in new tabs. Plain clicks still need fast SPA navigation, and Discover cards must preserve their existing library-aware routing.
+
+**Decision**:
+
+1. Use native `RouterLink` anchors for media cards and item links across Discover, category, similar-title, person-credit, Recently Added, library, watched, download, and global-search views. Keep plain left clicks inside the SPA while letting modified and middle clicks use browser-native link behavior.
+2. Render `DiscoverCard` through `RouterLink custom` with an anchor whose `href` points to `media-detail` when the managed item ID is available and otherwise to `media-preview`. Plain left clicks prevent the anchor default and emit the existing click event so `goToPreview` can retain its async library lookup; modified and middle clicks fall through without emitting.
+3. Keep interactive controls independent of the new anchors: the watched unmark button remains a sibling overlay, its badge ignores pointer events, and the global-search overlay closes only for plain left clicks.
+4. Preserve visual layout, focus-visible styling, route names, and responsive grids. No API, backend, schema, or dependency changes are required.
+
+**Rationale**: Real anchors delegate modifier handling, middle clicks, context menus, hover URLs, and open-in-new-tab behavior to the browser instead of duplicating click-modifier logic. `RouterLink` keeps route resolution and base-path handling consistent with the rest of the SPA.
+
+**Verification**: Backend tests (`go test -count=1 ./...`) pass 1,511 tests across 49 packages, and `scripts/lint-all.sh` passes backend and frontend lint. Frontend regression tests pass 134 tests, including `DiscoverCard` href and modified-click coverage; type-check and production build pass. A disposable harness verified that a library card plain click navigates without a full reload while Ctrl-click and middle-click open `/media/1` in new tabs.

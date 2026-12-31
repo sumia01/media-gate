@@ -82,6 +82,7 @@ I was running Sonarr, Radarr, Overseerr, Prowlarr, and Bazarr side by side in my
 - Open cast members from saved or external media details to browse their acting credits in counted Movies and Series tabs with independent load-more controls
 - Actor credits reuse watched/in-library badges and the persistent "Hide in library" filter, with conservative TVDB-to-TMDB person identity resolution
 - Duplicate detection: results indicate if media already exists locally
+- Open media cards and item links in a new tab with Ctrl/Cmd-click, middle-click, or the browser context menu; plain clicks keep SPA navigation
 - Persistent "Hide in library" filter on Discover, category, and similar-title pages; Recently Added stays visible
 - Library identities include media type, so a movie and series with the same provider ID are not confused. TVDB-to-TMDB identity normalization remains a known limitation of badges and filtering
 
