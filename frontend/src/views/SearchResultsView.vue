@@ -3,9 +3,9 @@ import { ArrowLeft, SearchX } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import client from '@/api/client'
-import DiscoverCard from '@/components/media/DiscoverCard.vue'
+import DiscoverCardGrid from '@/components/media/DiscoverCardGrid.vue'
 import DiscoverFilter from '@/components/media/DiscoverFilter.vue'
-import { discoverKey, useDiscoverFilter } from '@/composables/useDiscoverFilter'
+import { useDiscoverFilter } from '@/composables/useDiscoverFilter'
 import { useWatchedLibrary } from '@/composables/useWatchedLibrary'
 import type { DiscoverItem } from '@/types/api'
 
@@ -124,17 +124,8 @@ onUnmounted(() => controller?.abort())
       @retry="fetchLibraryItems"
     />
 
-    <!-- Skeleton grid on initial load -->
-    <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-      <div v-for="n in 20" :key="n" class="animate-pulse">
-        <div class="aspect-[2/3] rounded-lg bg-white/5" />
-        <div class="mt-2 h-4 w-3/4 rounded bg-white/5" />
-        <div class="mt-1 h-3 w-1/3 rounded bg-white/5" />
-      </div>
-    </div>
-
     <!-- Error -->
-    <div v-else-if="loadFailed" role="alert" class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-8 text-center">
+    <div v-if="loadFailed" role="alert" class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-8 text-center">
       <p class="text-sm text-amber-300">Search failed. Please try again.</p>
       <button
         type="button"
@@ -146,22 +137,20 @@ onUnmounted(() => controller?.abort())
     </div>
 
     <!-- Empty -->
-    <div v-else-if="!visibleItems.length" class="rounded-xl border border-violet-900/20 bg-violet-950/10 px-6 py-10 text-center">
+    <div v-else-if="!loading && !visibleItems.length" class="rounded-xl border border-violet-900/20 bg-violet-950/10 px-6 py-10 text-center">
       <SearchX class="mx-auto mb-3 h-7 w-7 text-gray-500" />
       <p class="text-sm font-medium text-gray-300">{{ emptyMessage }}</p>
     </div>
 
-    <!-- Items grid -->
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-      <DiscoverCard
-        v-for="item in visibleItems"
-        :key="discoverKey(item)"
-        :item="item"
-        :media-id="libraryMediaId(item)"
-        :in-library="isInLibrary(item)"
-        :watched="isWatched(item)"
-        @click="goToPreview(item)"
-      />
-    </div>
+    <!-- Skeleton grid / items grid -->
+    <DiscoverCardGrid
+      v-else
+      :items="visibleItems"
+      :loading="loading"
+      :library-media-id="libraryMediaId"
+      :is-in-library="isInLibrary"
+      :is-watched="isWatched"
+      @click="goToPreview"
+    />
   </div>
 </template>

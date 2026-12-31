@@ -2,7 +2,7 @@
 import { ArrowRight, Eye } from 'lucide-vue-next'
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import client from '@/api/client'
-import DiscoverCard from '@/components/media/DiscoverCard.vue'
+import DiscoverCardGrid from '@/components/media/DiscoverCardGrid.vue'
 import DiscoverFilter from '@/components/media/DiscoverFilter.vue'
 import DiscoverResultsStatus from '@/components/media/DiscoverResultsStatus.vue'
 import EpisodeTimeline from '@/components/media/EpisodeTimeline.vue'
@@ -157,24 +157,15 @@ function getRecentPoster(item: MediaItem): string | null {
         <h2 class="text-lg font-semibold text-gray-100 tracking-tight">{{ feed.title }}</h2>
         <router-link :to="{ name: feed.route }" class="text-sm text-violet-400 hover:text-violet-300 transition-colors">See more <ArrowRight class="w-3 h-3 inline-block ml-1" /></router-link>
       </div>
-      <div v-if="(feed.initialLoading && filterReady) || (hideInLibrary && libraryLoading)" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-        <div v-for="n in 7" :key="n" class="animate-pulse">
-          <div class="aspect-[2/3] rounded-lg bg-white/5" />
-          <div class="mt-2 h-4 w-3/4 rounded bg-white/5" />
-          <div class="mt-1 h-3 w-1/3 rounded bg-white/5" />
-        </div>
-      </div>
-      <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-        <DiscoverCard
-          v-for="item in feed.items"
-          :key="discoverKey(item)"
-          :item="item"
-          :media-id="libraryMediaId(item)"
-          :in-library="isInLibrary(item)"
-          :watched="isWatched(item)"
-          @click="goToPreview(item)"
-        />
-      </div>
+      <DiscoverCardGrid
+        :items="feed.items"
+        :loading="(feed.initialLoading && filterReady) || (hideInLibrary && libraryLoading)"
+        :skeleton-count="7"
+        :library-media-id="libraryMediaId"
+        :is-in-library="isInLibrary"
+        :is-watched="isWatched"
+        @click="goToPreview"
+      />
       <DiscoverResultsStatus
         :ready="filterReady"
         :loading="feed.loading"

@@ -75,10 +75,17 @@ async function mountView(t, route) {
       }
     },
   }
-  const discoverCard = Vue.defineComponent({
-    props: { item: { type: Object, required: true } },
+  const discoverCardGrid = Vue.defineComponent({
+    props: { items: { type: Array, required: true }, loading: { type: Boolean, default: false } },
     setup(props) {
-      return () => Vue.h('article', { mediaType: props.item.mediaType }, props.item.title)
+      return () =>
+        props.loading
+          ? Vue.h('div', { loading: true })
+          : Vue.h(
+              'div',
+              null,
+              (props.items ?? []).map((item) => Vue.h('article', { mediaType: item.mediaType }, item.title)),
+            )
     },
   })
   const modules = {
@@ -86,11 +93,10 @@ async function mountView(t, route) {
     'vue-router': { useRoute: () => route, useRouter: () => ({ back() {} }) },
     'lucide-vue-next': { ArrowLeft: icon, SearchX: icon },
     '@/api/client': { default: api },
-    '@/components/media/DiscoverCard.vue': { default: discoverCard },
+    '@/components/media/DiscoverCardGrid.vue': { default: discoverCardGrid },
     '@/components/media/DiscoverFilter.vue': { default: Vue.defineComponent({ setup: () => () => Vue.h('div') }) },
     '@/composables/useDiscoverFilter': {
       useDiscoverFilter: () => ({ hideInLibrary: Vue.ref(false), filterReady: Vue.ref(true), includeItem: () => true }),
-      discoverKey: (item) => `${item.source}:${item.mediaType}:${item.externalId}`,
     },
     '@/composables/useWatchedLibrary': {
       useWatchedLibrary: () => ({

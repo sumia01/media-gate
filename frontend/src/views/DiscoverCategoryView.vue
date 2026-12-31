@@ -2,7 +2,7 @@
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed, onMounted, watch } from 'vue'
 import client from '@/api/client'
-import DiscoverCard from '@/components/media/DiscoverCard.vue'
+import DiscoverCardGrid from '@/components/media/DiscoverCardGrid.vue'
 import DiscoverFilter from '@/components/media/DiscoverFilter.vue'
 import DiscoverResultsStatus from '@/components/media/DiscoverResultsStatus.vue'
 import { discoverKey, useDiscoverFilter } from '@/composables/useDiscoverFilter'
@@ -86,27 +86,15 @@ onMounted(() => {
       @retry="fetchLibraryItems"
     />
 
-    <!-- Skeleton grid on initial load -->
-    <div v-if="(initialLoading && filterReady) || (hideInLibrary && libraryLoading)" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-      <div v-for="n in 20" :key="n" class="animate-pulse">
-        <div class="aspect-[2/3] rounded-lg bg-white/5" />
-        <div class="mt-2 h-4 w-3/4 rounded bg-white/5" />
-        <div class="mt-1 h-3 w-1/3 rounded bg-white/5" />
-      </div>
-    </div>
-
-    <!-- Items grid -->
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-5">
-      <DiscoverCard
-        v-for="item in items"
-        :key="discoverKey(item)"
-        :item="item"
-        :media-id="libraryMediaId(item)"
-        :in-library="isInLibrary(item)"
-        :watched="isWatched(item)"
-        @click="goToPreview(item)"
-      />
-    </div>
+    <!-- Skeleton grid / items grid -->
+    <DiscoverCardGrid
+      :items="items"
+      :loading="(initialLoading && filterReady) || (hideInLibrary && libraryLoading)"
+      :library-media-id="libraryMediaId"
+      :is-in-library="isInLibrary"
+      :is-watched="isWatched"
+      @click="goToPreview"
+    />
 
     <div ref="sentinel">
       <DiscoverResultsStatus
