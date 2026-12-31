@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ChevronRight, X } from 'lucide-vue-next'
+import { ChevronRight, List, X } from 'lucide-vue-next'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import client from '@/api/client'
 import { useGlobalSearch } from '@/composables/useGlobalSearch'
 import type { MatchCandidate } from '@/types/api'
 
 const { searchMediaType, closeSearch } = useGlobalSearch()
+const router = useRouter()
 
 const query = ref('')
 const candidates = ref<MatchCandidate[]>([])
@@ -78,6 +80,13 @@ function onResultClick(event: MouseEvent) {
   }
 }
 
+function openList() {
+  const q = query.value.trim()
+  if (!q) return
+  closeSearch()
+  void router.push({ name: 'search-results', query: { q, mediaType: searchMediaType.value } })
+}
+
 function handleBackdropClick(e: MouseEvent) {
   if (e.target === e.currentTarget) {
     closeSearch()
@@ -121,6 +130,7 @@ function handleBackdropClick(e: MouseEvent) {
             type="text"
             :placeholder="searchMediaType === 'movie' ? 'Search for movies...' : 'Search for series...'"
             class="flex-1 bg-transparent text-gray-100 text-sm placeholder-gray-600 outline-none"
+            @keydown.enter.prevent="openList"
           />
           <button
             class="text-gray-500 hover:text-gray-300 text-lg transition-colors"
@@ -192,6 +202,18 @@ function handleBackdropClick(e: MouseEvent) {
               </div>
             </RouterLink>
           </div>
+        </div>
+
+        <!-- Open list view footer -->
+        <div v-if="candidates.length && !searching" class="border-t border-gray-800/60 p-2">
+          <button
+            type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-violet-900/20 hover:text-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+            @click="openList"
+          >
+            <List class="h-4 w-4" />
+            Open list view
+          </button>
         </div>
       </div>
     </div>

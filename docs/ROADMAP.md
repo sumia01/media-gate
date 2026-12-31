@@ -806,6 +806,12 @@ See ADR-141 through ADR-143. Optional automatic lifecycle producers remain defer
 - [x] Keep watched removal and global-search dismissal independent of modified clicks; add Discover card link and click regressions
 - [x] Verify 1,511 uncached backend tests across 49 packages, both linters, 134 frontend tests, type-check, production build, and disposable browser plain/Ctrl/middle-click flows
 
+## Phase 10.17: Browse global search results in a list view ✅
+
+- [x] "Open list view" footer action and the Enter key in the global search overlay open a dedicated `/discover/search` page that renders the full candidate list as a DiscoverCard grid
+- [x] Reuse DiscoverCard, DiscoverFilter (Hide in library), useWatchedLibrary badges, and preview navigation; map MatchCandidate → DiscoverItem with the selected media type from the route
+- [x] Verify type-check, frontend lint, and 138 frontend regression tests (4 new search-results cases)
+
 ## Known Bugs ⬜
 - [x] Deleted library items with legacy local poster filenames appeared without artwork in Watched even though external details had a poster — recover missing/failed artwork through the existing exact-identity detail endpoint, bound lookups, cancel on navigation, and retain a placeholder on failure without altering watched records
 - [ ] Harness session-wide teardown can signal the backend twice (directly and through supervisor forwarding), force-quitting active work; use the single-target procedure in [queue shutdown verification](HARNESS.md#queue-shutdown-verification) until the harness signaling is fixed separately

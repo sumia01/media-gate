@@ -76,6 +76,7 @@ I was running Sonarr, Radarr, Overseerr, Prowlarr, and Bazarr side by side in my
 ### Discover & Search
 
 - Global search across TMDB/TVDB by query and media type
+- Open a global search's full result set as a Discover-style grid (Enter or "Open list view" from the search overlay), reusing the same cards, watched/in-library badges, and "Hide in library" filter
 - Discovery feeds: trending, popular movies, popular series
 - Recently added feed from local libraries
 - Full external media preview before adding to a library
